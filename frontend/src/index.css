@@ -180,3 +180,88 @@ button:disabled {
 .checks input {
   padding: 0;
 }
+
+/* Call log CSS */
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  background: white;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+
+.muted {
+  color: #64748b;
+  margin: 8px 0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.badge.ANSWERED {
+  background: #bbf7d0;
+}
+
+.badge.MISSED {
+  background: #fecaca;
+}
+
+
+/* Upload CSS */
+
+.upload-box {
+  display: grid;
+  gap: 12px;
+  background: white;
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0001;
+  margin-bottom: 16px;
+}
+
+.upload-box h3 {
+  margin: 0;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat {
+  background: white;
+  padding: 12px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 2px 8px #0001;
+  color: #64748b;
+}
+
+.stat span {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.stat.good span {
+  color: #16a34a;
+}
+
+.stat.warn span {
+  color: #d97706;
+}
+
+.stat.bad span {
+  color: #dc2626;
+}
+
+.success {
+  color: #16a34a;
+}

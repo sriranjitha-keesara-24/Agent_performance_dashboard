@@ -85,3 +85,37 @@ export const getInactiveQueues = (token) => request('/api/queues/inactive', toke
 
 export const reactivateQueue = (token, id) =>
   request(`/api/queues/${id}/activate`, token, { method: 'PUT' })
+
+
+// Call Logs apis
+
+export function getCalls(token, filters, page) {
+  const params = new URLSearchParams({ page, size: 15 })
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value) params.set(key, value)
+  })
+  return request(`/api/calls?${params.toString()}`, token)
+}
+
+// Upload calls logs CSV file apis
+
+export async function uploadCalls(token, file) {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  // Do not set Content-Type here: the browser adds it with the correct boundary
+  const response = await fetch('/api/calls/upload', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: formData,
+  })
+
+  if (response.status === 401) throw new Error('UNAUTHORIZED')
+  if (response.status === 413) throw new Error('File is too large. The limit is 5 MB.')
+  if (response.status === 400) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.message || 'Invalid file')
+  }
+  if (!response.ok) throw new Error('Server error. Check the backend terminal.')
+  return response.json()
+}

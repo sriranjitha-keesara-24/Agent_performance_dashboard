@@ -2,6 +2,15 @@ import { useEffect, useState } from 'react'
 import { getMe } from '../api'
 import Agents from './Agents'
 import Queues from './Queues'
+import CallLogs from './CallLogs'
+import UploadCalls from './UploadCalls'
+
+const TABS = [
+  { id: 'agents', label: 'Agents' },
+  { id: 'queues', label: 'Queues' },
+  { id: 'calls', label: 'Call Logs' },
+  { id: 'upload', label: 'Upload CSV' },
+]
 
 export default function Home({ token, onLogout }) {
   const [email, setEmail] = useState('')
@@ -20,15 +29,16 @@ export default function Home({ token, onLogout }) {
       </header>
 
       <div className="tabs">
-        <button className={tab === 'agents' ? 'tab active' : 'tab'}
-          onClick={() => setTab('agents')}>Agents</button>
-        <button className={tab === 'queues' ? 'tab active' : 'tab'}
-          onClick={() => setTab('queues')}>Queues</button>
+        {TABS.map((t) => (
+          <button key={t.id} className={tab === t.id ? 'tab active' : 'tab'}
+            onClick={() => setTab(t.id)}>{t.label}</button>
+        ))}
       </div>
 
-      {tab === 'agents'
-        ? <Agents token={token} onLogout={onLogout} />
-        : <Queues token={token} onLogout={onLogout} />}
+      {tab === 'agents' && <Agents token={token} onLogout={onLogout} />}
+      {tab === 'queues' && <Queues token={token} onLogout={onLogout} />}
+      {tab === 'calls' && <CallLogs token={token} onLogout={onLogout} />}
+      {tab === 'upload' && <UploadCalls token={token} onLogout={onLogout} />}
     </div>
   )
 }
