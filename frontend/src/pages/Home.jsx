@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import { getMe } from '../api'
+import Dashboard from './Dashboard'
+import AgentPerformance from './AgentPerformance'
 import Agents from './Agents'
 import Queues from './Queues'
 import CallLogs from './CallLogs'
 import UploadCalls from './UploadCalls'
 
 const TABS = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'performance', label: 'Agent Performance' },
   { id: 'agents', label: 'Agents' },
   { id: 'queues', label: 'Queues' },
   { id: 'calls', label: 'Call Logs' },
@@ -14,7 +18,7 @@ const TABS = [
 
 export default function Home({ token, onLogout }) {
   const [email, setEmail] = useState('')
-  const [tab, setTab] = useState('agents')
+  const [tab, setTab] = useState('dashboard')
 
   useEffect(() => {
     getMe(token).then((data) => setEmail(data.email)).catch(onLogout)
@@ -35,6 +39,8 @@ export default function Home({ token, onLogout }) {
         ))}
       </div>
 
+      {tab === 'dashboard' && <Dashboard token={token} onLogout={onLogout} />}
+      {tab === 'performance' && <AgentPerformance token={token} onLogout={onLogout} />}
       {tab === 'agents' && <Agents token={token} onLogout={onLogout} />}
       {tab === 'queues' && <Queues token={token} onLogout={onLogout} />}
       {tab === 'calls' && <CallLogs token={token} onLogout={onLogout} />}

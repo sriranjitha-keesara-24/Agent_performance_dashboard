@@ -265,3 +265,112 @@ button:disabled {
 .success {
   color: #16a34a;
 }
+
+/* Dashboard CSS */
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.kpi {
+  background: white;
+  padding: 14px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 2px 8px #0001;
+  color: #64748b;
+}
+
+.kpi span {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.kpi.good span {
+  color: #16a34a;
+}
+
+.kpi.bad span {
+  color: #dc2626;
+}
+
+.availability {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  background: white;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px #0001;
+}
+
+.badge.OFFLINE {
+  background: #e2e8f0;
+}
+
+.chart-card {
+  background: white;
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px #0001;
+  margin-bottom: 16px;
+}
+
+.chart-card h3 {
+  margin: 0 0 12px;
+}
+
+/* Performance page CSS */
+
+.score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-bar {
+  width: 80px;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.score-bar div {
+  height: 100%;
+  background: #2563eb;
+}
+
+.trend {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: #e2e8f0;
+}
+
+.trend.IMPROVED {
+  background: #bbf7d0;
+  color: #166534;
+}
+
+.trend.DECLINED {
+  background: #fecaca;
+  color: #991b1b;
+}
+
+.trend.STABLE {
+  background: #e2e8f0;
+}
+
+.insight-row td {
+  color: #64748b;
+  font-size: 0.9rem;
+  padding-top: 0;
+}

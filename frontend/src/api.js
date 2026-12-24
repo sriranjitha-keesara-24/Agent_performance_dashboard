@@ -119,3 +119,34 @@ export async function uploadCalls(token, file) {
   if (!response.ok) throw new Error('Server error. Check the backend terminal.')
   return response.json()
 }
+
+// Dashboard Apis
+
+function rangeQuery(from, to) {
+  const params = new URLSearchParams()
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  return params
+}
+
+export const getDashboardSummary = (token, from, to) =>
+  request(`/api/dashboard/summary?${rangeQuery(from, to)}`, token)
+
+export const getDashboardTrend = (token, from, to, groupBy) => {
+  const params = rangeQuery(from, to)
+  params.set('groupBy', groupBy)
+  return request(`/api/dashboard/trend?${params}`, token)
+}
+
+export const getDashboardQueues = (token, from, to) =>
+  request(`/api/dashboard/queues?${rangeQuery(from, to)}`, token)
+
+
+// Agent Performance Apis
+export function getAgentPerformance(token, from, to) {
+  const params = new URLSearchParams()
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  return request(`/api/performance/agents?${params}`, token)
+}
+
