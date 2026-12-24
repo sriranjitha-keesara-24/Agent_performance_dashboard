@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Pageable;
 import com.callcenter.analytics.entity.Agent;
+import com.callcenter.analytics.entity.AgentStatus;
+
 import java.util.List;
 
 public interface AgentRepository extends JpaRepository<Agent, Long> {
@@ -25,4 +27,13 @@ public interface AgentRepository extends JpaRepository<Agent, Long> {
     void removeQueueLinks(@Param("id") Long id);
 
     List<Agent> findByActiveTrue();
+
+    interface StatusCount {
+        AgentStatus getStatus();
+
+        Long getTotal();
+    }
+
+    @Query("SELECT a.status AS status, COUNT(a) AS total FROM Agent a WHERE a.active = true GROUP BY a.status")
+    List<StatusCount> countByStatus();
 }

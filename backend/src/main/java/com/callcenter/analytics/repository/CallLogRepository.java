@@ -15,22 +15,148 @@ import com.callcenter.analytics.entity.CallStatus;
 
 public interface CallLogRepository extends JpaRepository<CallLog, Long> {
 
-        @Query("""
-                        SELECT c FROM CallLog c
-                        WHERE (:agentId IS NULL OR c.agent.id = :agentId)
-                          AND (:queueId IS NULL OR c.queue.id = :queueId)
-                          AND (:status IS NULL OR c.status = :status)
-                          AND c.callStart >= :fromTime
-                          AND c.callStart < :toTime
-                        """)
+  @Query("""
+      SELECT c FROM CallLog c
+      WHERE (:agentId IS NULL OR c.agent.id = :agentId)
+        AND (:queueId IS NULL OR c.queue.id = :queueId)
+        AND (:status IS NULL OR c.status = :status)
+        AND c.callStart >= :fromTime
+        AND c.callStart < :toTime
+      """)
 
-        Page<CallLog> search(@Param("agentId") Long agentId,
-                        @Param("queueId") Long queueId,
-                        @Param("status") CallStatus status,
-                        @Param("fromTime") LocalDateTime fromTime,
-                        @Param("toTime") LocalDateTime toTime,
-                        Pageable pageable);
+  Page<CallLog> search(@Param("agentId") Long agentId,
+      @Param("queueId") Long queueId,
+      @Param("status") CallStatus status,
+      @Param("fromTime") LocalDateTime fromTime,
+      @Param("toTime") LocalDateTime toTime,
+      Pageable pageable);
 
-        @Query("SELECT c.callId FROM CallLog c WHERE c.callId IN :ids")
-        List<String> findExistingCallIds(@Param("ids") Collection<String> ids);
+  @Query("SELECT c.callId FROM CallLog c WHERE c.callId IN :ids")
+  List<String> findExistingCallIds(@Param("ids") Collection<String> ids);
+
+  interface SummaryRow {
+    Long getTotalCalls();
+
+    Long getAnsweredCalls();
+
+    Long getMissedCalls();
+
+    Double getAvgHandleSeconds();
+
+    Double getAvgWaitSeconds();
+
+    Long getResolvedCalls();
+
+    Long getResolvedKnown();
+  }
+
+  interface DailyRow {
+    String getBucket();
+
+    Long getTotalCalls();
+
+    Long getAnsweredCalls();
+
+    Long getMissedCalls();
+
+    Long getHandleSecondsSum();
+  }
+
+  interface QueueRow {
+    String getQueueName();
+
+    Long getTotalCalls();
+
+    Long getAnsweredCalls();
+
+    Long getMissedCalls();
+
+    Double getAvgWaitSeconds();
+
+    Double getAvgHandleSeconds();
+  }
+
+  @Query(value = """
+      SELECT COUNT(*) AS totalCalls,
+             COUNT(CASE WHEN status = 'ANSWERED' THEN 1 END) AS answeredCalls,
+             COUNT(CASE WHEN status = 'MISSED' THEN 1 END) AS missedCalls,
+             AVG(CASE WHEN status = 'ANSWERED' THEN duration_seconds END) AS avgHandleSeconds,
+             AVG(wait_seconds) AS avgWaitSeconds,
+             COUNT(CASE WHEN resolved_first_call = TRUE THEN 1 END) AS resolvedCalls,
+             COUNT(resolved_first_call) AS resolvedKnown
+      FROM call_logs
+      WHERE call_start >= :fromTime AND call_start < :toTime
+      """, nativeQuery = true)
+  SummaryRow summary(@Param("fromTime") LocalDateTime fromTime,
+      @Param("toTime") LocalDateTime toTime);
+
+  @Query(value = """
+      SELECT DATE_FORMAT(call_start, '%Y-%m-%d') AS bucket,
+             COUNT(*) AS totalCalls,
+             COUNT(CASE WHEN status = 'ANSWERED' THEN 1 END) AS answeredCalls,
+             COUNT(CASE WHEN status = 'MISSED' THEN 1 END) AS missedCalls,
+             COALESCE(SUM(CASE WHEN status = 'ANSWERED' THEN duration_seconds END), 0) AS handleSecondsSum
+      FROM call_logs
+      WHERE call_start >= :fromTime AND call_start < :toTime
+      GROUP BY DATE_FORMAT(call_start, '%Y-%m-%d')
+      ORDER BY bucket
+      """, nativeQuery = true)
+  List<DailyRow> dailyTrend(@Param("fromTime") LocalDateTime fromTime,
+      @Param("toTime") LocalDateTime toTime);
+
+  @Query(value = """
+      SELECT q.name AS queueName,
+             COUNT(*) AS totalCalls,
+             COUNT(CASE WHEN c.status = 'ANSWERED' THEN 1 END) AS answeredCalls,
+             COUNT(CASE WHEN c.status = 'MISSED' THEN 1 END) AS missedCalls,
+             AVG(c.wait_seconds) AS avgWaitSeconds,
+             AVG(CASE WHEN c.status = 'ANSWERED' THEN c.duration_seconds END) AS avgHandleSeconds
+      FROM call_logs c
+      JOIN queues q ON q.id = c.queue_id
+      WHERE c.call_start >= :fromTime AND c.call_start < :toTime
+      GROUP BY q.id, q.name
+      ORDER BY q.name
+      """, nativeQuery = true)
+  List<QueueRow> queueStats(@Param("fromTime") LocalDateTime fromTime,
+      @Param("toTime") LocalDateTime toTime);
+      
+
+  interface AgentRow {
+    Long getAgentId();
+
+    String getEmployeeCode();
+
+    String getFullName();
+
+    Long getAnsweredCalls();
+
+    Long getMissedCalls();
+
+    Long getHandleSecondsSum();
+
+    Long getWaitSecondsSum();
+
+    Long getResolvedCalls();
+
+    Long getResolvedKnown();
+  }
+
+  @Query(value = """
+      SELECT a.id AS agentId, a.employee_code AS employeeCode, a.full_name AS fullName,
+             COUNT(CASE WHEN c.status = 'ANSWERED' THEN 1 END) AS answeredCalls,
+             COUNT(CASE WHEN c.status = 'MISSED' THEN 1 END) AS missedCalls,
+             COALESCE(SUM(CASE WHEN c.status = 'ANSWERED' THEN c.duration_seconds END), 0) AS handleSecondsSum,
+             COALESCE(SUM(CASE WHEN c.status = 'ANSWERED' THEN c.wait_seconds END), 0) AS waitSecondsSum,
+             COUNT(CASE WHEN c.resolved_first_call = TRUE THEN 1 END) AS resolvedCalls,
+             COUNT(c.resolved_first_call) AS resolvedKnown
+      FROM agents a
+      LEFT JOIN call_logs c ON c.agent_id = a.id
+           AND c.call_start >= :fromTime AND c.call_start < :toTime
+      WHERE a.active = TRUE
+      GROUP BY a.id, a.employee_code, a.full_name
+      ORDER BY a.full_name
+      """, nativeQuery = true)
+  List<AgentRow> agentStats(@Param("fromTime") LocalDateTime fromTime,
+      @Param("toTime") LocalDateTime toTime);
+
 }
