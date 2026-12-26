@@ -119,7 +119,6 @@ public interface CallLogRepository extends JpaRepository<CallLog, Long> {
       """, nativeQuery = true)
   List<QueueRow> queueStats(@Param("fromTime") LocalDateTime fromTime,
       @Param("toTime") LocalDateTime toTime);
-      
 
   interface AgentRow {
     Long getAgentId();
@@ -157,6 +156,35 @@ public interface CallLogRepository extends JpaRepository<CallLog, Long> {
       ORDER BY a.full_name
       """, nativeQuery = true)
   List<AgentRow> agentStats(@Param("fromTime") LocalDateTime fromTime,
+      @Param("toTime") LocalDateTime toTime);
+
+  interface OverloadRow {
+    Long getQueueId();
+
+    String getQueueName();
+
+    Integer getMaxWaiting();
+
+    String getHourBucket();
+
+    Long getWaiting();
+  }
+
+  @Query(value = """
+      SELECT q.id AS queueId, q.name AS queueName, q.max_waiting AS maxWaiting,
+             DATE_FORMAT(c.call_start, '%Y-%m-%d %H:00') AS hourBucket,
+             COUNT(*) AS waiting
+      FROM call_logs c
+      JOIN queues q ON q.id = c.queue_id
+      WHERE q.active = TRUE
+        AND c.wait_seconds >= :minWait
+        AND c.call_start >= :fromTime AND c.call_start < :toTime
+      GROUP BY q.id, q.name, q.max_waiting, hourBucket
+      HAVING COUNT(*) > q.max_waiting
+      ORDER BY waiting DESC
+      """, nativeQuery = true)
+  List<OverloadRow> overloadedHours(@Param("minWait") int minWait,
+      @Param("fromTime") LocalDateTime fromTime,
       @Param("toTime") LocalDateTime toTime);
 
 }

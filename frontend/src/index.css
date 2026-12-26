@@ -374,3 +374,300 @@ button:disabled {
   font-size: 0.9rem;
   padding-top: 0;
 }
+
+/* Alerts CSS  */
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bell {
+  position: relative;
+  background: transparent;
+  color: inherit;
+  border: none;
+  font-size: 1.3rem;
+  padding: 4px 8px;
+}
+
+.bell-count {
+  position: absolute;
+  top: -4px;
+  right: -2px;
+  background: #dc2626;
+  color: white;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  min-width: 18px;
+  padding: 1px 5px;
+  text-align: center;
+}
+
+.tab-count {
+  background: #dc2626;
+  color: white;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  margin-left: 6px;
+}
+
+.alert-item {
+  background: white;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px #0001;
+  border-left: 6px solid #eab308;
+}
+
+.alert-item.HIGH {
+  border-left-color: #dc2626;
+}
+
+.alert-top,
+.alert-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.alert-message {
+  margin: 8px 0;
+}
+
+.sev {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.sev.HIGH {
+  background: #fecaca;
+  color: #991b1b;
+}
+
+.sev.MEDIUM {
+  background: #fef08a;
+  color: #854d0e;
+}
+
+.status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.status.OPEN {
+  color: #dc2626;
+}
+
+.status.RESOLVED {
+  color: #16a34a;
+}
+
+/* Improvement page CSS */
+
+.span-all {
+  grid-column: 1 / -1;
+}
+
+textarea {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  font: inherit;
+  resize: vertical;
+}
+
+.candidate {
+  background: white;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px #0001;
+  border-left: 6px solid #f97316;
+}
+
+.candidate-top,
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.candidate-reason {
+  margin: 8px 0;
+}
+
+.plan-card {
+  background: white;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px #0001;
+  border-left: 6px solid #2563eb;
+}
+
+.plan-card.overdue {
+  border-left-color: #dc2626;
+}
+
+.plan-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.progress {
+  height: 10px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress div {
+  height: 100%;
+  background: #2563eb;
+}
+
+.plan-foot {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.plan-foot .error {
+  margin: 0;
+  font-weight: 600;
+}
+
+.plan-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.plan-status {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+}
+
+.plan-status.COMPLETED {
+  background: #bbf7d0;
+}
+
+.plan-status.CANCELLED {
+  background: #e2e8f0;
+}
+
+.prog-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: #e2e8f0;
+}
+
+.prog-status.IMPROVING,
+.prog-status.TARGET_REACHED {
+  background: #bbf7d0;
+  color: #166534;
+}
+
+.prog-status.DECLINING {
+  background: #fecaca;
+  color: #991b1b;
+}
+
+/* Compare page */
+
+.compare-agents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.compare-agents label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+td.best {
+  font-weight: bold;
+  color: #16a34a;
+}
+
+/* Reports page css*/
+.reports .filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.reports select,
+.reports input[type='date'] {
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #111827;
+}
+
+.reports .filters button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.reports .filters button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.reports h3 {
+  text-transform: capitalize;
+}
+
+.reports .table-wrap {
+  overflow-x: auto;
+}
+
+.reports table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+  color: #111827;
+}
+
+.reports th,
+.reports td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+}
+
+.reports th {
+  background: #f3f4f6;
+}

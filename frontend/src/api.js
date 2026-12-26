@@ -43,7 +43,13 @@ async function request(path, token, options = {}, conflictMessage = 'Already exi
   })
   if (response.status === 401) throw new Error('UNAUTHORIZED')
   if (response.status === 409) throw new Error(conflictMessage)
-  if (response.status === 400) throw new Error('Please check the details')
+  if (response.status === 400 || response.status === 404) {
+    const body = await response.json().catch(() => null)
+    const text = body?.message
+    throw new Error(text && text.length < 200
+      ? text
+      : response.status === 404 ? 'Not found' : 'Please check the details')
+  }
   if (!response.ok) throw new Error('Server error')
   return response.status === 204 ? null : response.json()
 }
@@ -150,3 +156,80 @@ export function getAgentPerformance(token, from, to) {
   return request(`/api/performance/agents?${params}`, token)
 }
 
+
+// Customer Satisfaction
+
+function feedbackRange(from, to) {
+  const params = new URLSearchParams()
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  return params
+}
+
+export const getFeedbackSummary = (token, from, to) =>
+  request(`/api/feedback/summary?${feedbackRange(from, to)}`, token)
+
+export const getFeedbackByAgent = (token, from, to) =>
+  request(`/api/feedback/agents?${feedbackRange(from, to)}`, token)
+
+export function getFeedbackList(token, from, to, agentId, rating, page) {
+  const params = feedbackRange(from, to)
+  params.set('page', page)
+  params.set('size', 10)
+  if (agentId) params.set('agentId', agentId)
+  if (rating) params.set('rating', rating)
+  return request(`/api/feedback?${params}`, token)
+}
+
+// Alerts Apis
+
+async function call(path, token, method = 'GET') {
+  const res = await fetch(path, {
+    method,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 401) throw new Error('UNAUTHORIZED');
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error(data?.message || `Request failed (${res.status})`);
+  return data;
+}
+
+// Alerts Apis
+export const getAlerts = (token, status) =>
+  request(status ? `/api/alerts?status=${status}` : '/api/alerts', token)
+
+export const getAlertCount = (token) => request('/api/alerts/count', token)
+
+export const evaluateAlerts = (token) =>
+  request('/api/alerts/evaluate', token, { method: 'POST' })
+
+export const acknowledgeAlert = (token, id) =>
+  request(`/api/alerts/${id}/acknowledge`, token, { method: 'PUT' })
+
+
+// Improvement Page APis
+
+export const getCandidates = (token, threshold) =>
+  request(`/api/improvement/candidates?threshold=${threshold}`, token)
+
+export const getPlans = (token, status) =>
+  request(status ? `/api/improvement/plans?status=${status}` : '/api/improvement/plans', token)
+
+export const createPlan = (token, plan) =>
+  request('/api/improvement/plans', token,
+    { method: 'POST', body: JSON.stringify(plan) },
+    'This agent already has an active improvement plan')
+
+export const completePlan = (token, id, notes) =>
+  request(`/api/improvement/plans/${id}/complete`, token,
+    { method: 'PUT', body: JSON.stringify({ notes: notes || null }) })
+
+export const cancelPlan = (token, id, notes) =>
+  request(`/api/improvement/plans/${id}/cancel`, token,
+    { method: 'PUT', body: JSON.stringify({ notes: notes || null }) })
+
+
+// Reports API
+export const getReport = (token, type, period, date) =>
+  request(`/api/reports?type=${type}&period=${period}&date=${date}`, token)
