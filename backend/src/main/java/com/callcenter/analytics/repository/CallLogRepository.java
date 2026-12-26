@@ -187,4 +187,59 @@ public interface CallLogRepository extends JpaRepository<CallLog, Long> {
       @Param("fromTime") LocalDateTime fromTime,
       @Param("toTime") LocalDateTime toTime);
 
+  interface HourlyRow {
+    Integer getDayNumber();
+
+    Integer getHourOfDay();
+
+    Long getTotalCalls();
+
+    Double getAvgHandleSeconds();
+  }
+
+  @Query(value = """
+      SELECT WEEKDAY(call_start) AS dayNumber,
+             HOUR(call_start) AS hourOfDay,
+             COUNT(*) AS totalCalls,
+             AVG(CASE WHEN status = 'ANSWERED' THEN duration_seconds END) AS avgHandleSeconds
+      FROM call_logs
+      WHERE call_start >= :fromTime AND call_start < :toTime
+      GROUP BY WEEKDAY(call_start), HOUR(call_start)
+      ORDER BY dayNumber, hourOfDay
+      """, nativeQuery = true)
+  List<HourlyRow> hourlyVolume(@Param("fromTime") LocalDateTime fromTime,
+      @Param("toTime") LocalDateTime toTime);
+
+  interface QualityRow {
+    Long getTotal();
+
+    Long getZeroDuration();
+
+    Long getMissedWithDuration();
+
+    Long getVeryLong();
+
+    Long getFutureCalls();
+
+    Long getNoResolution();
+
+    Long getDuplicates();
+  }
+
+  @Query(value = """
+      SELECT COUNT(*) AS total,
+             COUNT(CASE WHEN status = 'ANSWERED' AND COALESCE(duration_seconds, 0) = 0 THEN 1 END) AS zeroDuration,
+             COUNT(CASE WHEN status = 'MISSED' AND duration_seconds > 0 THEN 1 END) AS missedWithDuration,
+             COUNT(CASE WHEN duration_seconds > 3600 THEN 1 END) AS veryLong,
+             COUNT(CASE WHEN call_start > NOW() THEN 1 END) AS futureCalls,
+             COUNT(CASE WHEN status = 'ANSWERED' AND resolved_first_call IS NULL THEN 1 END) AS noResolution,
+             (SELECT CAST(COALESCE(SUM(d.extra), 0) AS SIGNED)
+                FROM (SELECT COUNT(*) - 1 AS extra
+                        FROM call_logs
+                       GROUP BY agent_id, call_start
+                      HAVING COUNT(*) > 1) d) AS duplicates
+      FROM call_logs
+      """, nativeQuery = true)
+  QualityRow quality();
+
 }

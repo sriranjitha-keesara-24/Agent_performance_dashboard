@@ -233,3 +233,38 @@ export const cancelPlan = (token, id, notes) =>
 // Reports API
 export const getReport = (token, type, period, date) =>
   request(`/api/reports?type=${type}&period=${period}&date=${date}`, token)
+
+// Anomaly API
+export const getAnomalies = (token) => request('/api/anomalies', token)
+
+// Staffing
+
+export const getStaffing = (token) => request('/api/staffing', token)
+
+// Shift Apis
+
+export const getShifts = (token) => request('/api/shifts', token)
+export const saveShift = (token, shift) =>
+  request('/api/shifts', token, { method: 'POST', body: JSON.stringify(shift) },
+    'This agent already has a shift on that day')
+export const deleteShift = (token, id) =>
+  request(`/api/shifts/${id}`, token, { method: 'DELETE' })
+
+
+// Growth Apis
+
+export const getGrowth = (token, agentId) => request(`/api/growth/${agentId}`, token)
+
+// Quality apis
+
+export const getDataQuality = (token) => request('/api/data-quality', token)
+
+// Activity.jsx
+
+export const getAuditLogs = (token) => request('/api/audit-logs', token)
+
+export const getStatusHistory = (token, agentId) =>
+  request(`/api/agents/${agentId}/status-history`, token)
+
+export const changeAgentStatus = (token, agentId, status) =>
+  request(`/api/agents/${agentId}/status?value=${status}`, token, { method: 'PUT' })

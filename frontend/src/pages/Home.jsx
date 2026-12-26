@@ -2,28 +2,38 @@ import { useCallback, useEffect, useState } from 'react'
 import { getMe, getAlertCount } from '../api'
 import Dashboard from './Dashboard'
 import AgentPerformance from './AgentPerformance'
+import ImprovementCompare from './ImprovementCompare'
+import Growth from './Growth'
+import Reports from './Reports'
+import Anomalies from './Anomalies'
 import Improvement from './Improvement'
+import Staffing from './Staffing'
 import Satisfaction from './Satisfaction'
 import Alerts from './Alerts'
 import Agents from './Agents'
 import Queues from './Queues'
 import CallLogs from './CallLogs'
 import UploadCalls from './UploadCalls'
-import ImprovementCompare from './ImprovementCompare'
-import Reports from './Reports'
+import DataQuality from './DataQuality'
+import Activity from './Activity'
 
 const TABS = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'performance', label: 'Agent Performance' },
   { id: 'compare', label: 'Compare' },
+  { id: 'growth', label: 'Growth' },
+  { id: 'reports', label: 'Reports' },
+  { id: 'anomalies', label: 'Anomalies' },
   { id: 'improvement', label: 'Improvement' },
+  { id: 'staffing', label: 'Staffing' },
   { id: 'satisfaction', label: 'Satisfaction' },
   { id: 'alerts', label: 'Alerts' },
   { id: 'agents', label: 'Agents' },
   { id: 'queues', label: 'Queues' },
   { id: 'calls', label: 'Call Logs' },
   { id: 'upload', label: 'Upload CSV' },
-  { id: 'reports', label: 'Reports' },
+  { id: 'quality', label: 'Data Quality' },
+  { id: 'activity', label: 'Activity' },
 ]
 
 export default function Home({ token, onLogout }) {
@@ -74,14 +84,19 @@ export default function Home({ token, onLogout }) {
       {tab === 'dashboard' && <Dashboard token={token} onLogout={onLogout} />}
       {tab === 'performance' && <AgentPerformance token={token} onLogout={onLogout} />}
       {tab === 'compare' && <ImprovementCompare token={token} onLogout={onLogout} />}
+      {tab === 'growth' && <Growth token={token} onLogout={onLogout} />}
+      {tab === 'reports' && <Reports token={token} onLogout={onLogout} />}
+      {tab === 'anomalies' && <Anomalies token={token} onLogout={onLogout} />}
       {tab === 'improvement' && <Improvement token={token} onLogout={onLogout} />}
+      {tab === 'staffing' && <Staffing token={token} onLogout={onLogout} />}
       {tab === 'satisfaction' && <Satisfaction token={token} onLogout={onLogout} />}
       {tab === 'alerts' && <Alerts token={token} onLogout={onLogout} onChanged={refreshAlertCount} />}
       {tab === 'agents' && <Agents token={token} onLogout={onLogout} />}
       {tab === 'queues' && <Queues token={token} onLogout={onLogout} />}
       {tab === 'calls' && <CallLogs token={token} onLogout={onLogout} />}
       {tab === 'upload' && <UploadCalls token={token} onLogout={onLogout} />}
-      {tab === 'reports' && <Reports token={token} onLogout={onLogout} />}
+      {tab === 'quality' && <DataQuality token={token} onLogout={onLogout} />}
+      {tab === 'activity' && <Activity token={token} onLogout={onLogout} />}
     </div>
   )
 }

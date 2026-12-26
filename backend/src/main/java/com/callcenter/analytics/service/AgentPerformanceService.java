@@ -1,6 +1,7 @@
 package com.callcenter.analytics.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,22 +16,27 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.callcenter.analytics.dto.AgentPerformance;
 import com.callcenter.analytics.repository.CallLogRepository;
+import com.callcenter.analytics.repository.CustomerFeedbackRepository;
 
 @Service
 public class AgentPerformanceService {
 
-    private static final double FCR_POINTS = 50;
-    private static final double HANDLE_POINTS = 30;
-    private static final double WAIT_POINTS = 20;
+    private static final double FCR_POINTS = 40;
+    private static final double HANDLE_POINTS = 25;
+    private static final double WAIT_POINTS = 15;
+    private static final double CSAT_POINTS = 20;
 
     private final CallLogRepository callLogRepository;
+    private final CustomerFeedbackRepository feedbackRepository;
 
-    public AgentPerformanceService(CallLogRepository callLogRepository) {
+    public AgentPerformanceService(CallLogRepository callLogRepository,
+            CustomerFeedbackRepository feedbackRepository) {
         this.callLogRepository = callLogRepository;
+        this.feedbackRepository = feedbackRepository;
     }
 
     private record Metrics(long agentId, String code, String name, long answered, long missed,
-            double aht, double avgWait, Double fcr, Double score) {
+            double aht, double avgWait, Double fcr, Double csat, Double score) {
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +79,7 @@ public class AgentPerformanceService {
                     trend(c.score(), change), insight(c, p, change)));
         }
 
-        // Ranked agents first (rank 1, 2, 3...), then agents without a score
+        // Ranked agents first, then agents without a score
         result.sort(Comparator
                 .comparing((AgentPerformance a) -> a.rank() == null ? Integer.MAX_VALUE : a.rank())
                 .thenComparing(AgentPerformance::fullName));
@@ -81,8 +87,21 @@ public class AgentPerformanceService {
     }
 
     private List<Metrics> compute(LocalDate from, LocalDate to) {
-        List<CallLogRepository.AgentRow> rows = callLogRepository.agentStats(
-                from.atStartOfDay(), to.plusDays(1).atStartOfDay());
+        LocalDateTime fromTime = from.atStartOfDay();
+        LocalDateTime toTime = to.plusDays(1).atStartOfDay();
+        List<CallLogRepository.AgentRow> rows = callLogRepository.agentStats(fromTime, toTime);
+
+        Map<Long, Double> csatOf = new HashMap<>();
+        long totalResponses = 0, totalPositive = 0;
+        for (CustomerFeedbackRepository.AgentRow f : feedbackRepository.agentStats(fromTime, toTime)) {
+            long responses = n(f.getResponses());
+            if (responses > 0) {
+                csatOf.put(f.getAgentId(), round(n(f.getPositive()) * 100.0 / responses));
+                totalResponses += responses;
+                totalPositive += n(f.getPositive());
+            }
+        }
+        Double teamCsat = totalResponses == 0 ? null : totalPositive * 100.0 / totalResponses;
 
         long totalAnswered = 0, totalHandle = 0, totalWait = 0, totalResolved = 0, totalKnown = 0;
         for (CallLogRepository.AgentRow r : rows) {
@@ -103,10 +122,10 @@ public class AgentPerformanceService {
             double avgWait = answered == 0 ? 0 : (double) n(r.getWaitSecondsSum()) / answered;
             long known = n(r.getResolvedKnown());
             Double fcr = known == 0 ? null : round(n(r.getResolvedCalls()) * 100.0 / known);
+            Double csat = csatOf.get(r.getAgentId());
 
             Double score = null;
             if (answered > 0) {
-                // With no resolution data we use the team rate, so the agent is not punished
                 double fcrValue = fcr == null ? teamFcr : fcr;
                 double fcrPoints = FCR_POINTS * fcrValue / 100;
                 double handlePoints = (aht == 0 || teamAht == 0)
@@ -115,10 +134,16 @@ public class AgentPerformanceService {
                 double waitPoints = (avgWait == 0 || teamWait == 0)
                         ? WAIT_POINTS
                         : WAIT_POINTS * Math.min(1, teamWait / avgWait);
-                score = round(fcrPoints + handlePoints + waitPoints);
+                double callPoints = fcrPoints + handlePoints + waitPoints;
+
+                Double csatValue = csat != null ? csat : teamCsat;
+                // With no ratings at all, scale the call points up to 100
+                score = round(csatValue == null
+                        ? callPoints * 100 / (100 - CSAT_POINTS)
+                        : callPoints + CSAT_POINTS * csatValue / 100);
             }
             result.add(new Metrics(r.getAgentId(), r.getEmployeeCode(), r.getFullName(),
-                    answered, n(r.getMissedCalls()), aht, avgWait, fcr, score));
+                    answered, n(r.getMissedCalls()), aht, avgWait, fcr, csat, score));
         }
         return result;
     }
@@ -167,6 +192,13 @@ public class AgentPerformanceService {
             if (Math.abs(pct) >= 10) {
                 reasons.add("customers waited " + Math.round(Math.abs(pct)) + "% "
                         + (pct < 0 ? "less" : "longer"));
+            }
+        }
+        if (c.csat() != null && p.csat() != null) {
+            double diff = c.csat() - p.csat();
+            if (Math.abs(diff) >= 5) {
+                reasons.add("customer satisfaction " + (diff > 0 ? "rose " : "fell ")
+                        + Math.round(Math.abs(diff)) + " points");
             }
         }
 
