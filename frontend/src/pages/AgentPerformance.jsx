@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis,
     CartesianGrid, Tooltip, Legend,
@@ -103,8 +103,8 @@ export default function AgentPerformance({ token, onLogout }) {
                     </thead>
                     <tbody>
                         {agents.map((a) => (
-                            <>
-                                <tr key={a.agentId}>
+                            <Fragment key={a.agentId}>
+                                <tr>
                                     <td>{a.rank ?? '-'}</td>
                                     <td>{a.fullName} <span className="muted">({a.employeeCode})</span></td>
                                     <td>{a.callsHandled}</td>
@@ -129,11 +129,11 @@ export default function AgentPerformance({ token, onLogout }) {
                                         )}
                                     </td>
                                 </tr>
-                                <tr key={`${a.agentId}-insight`} className="insight-row">
+                                <tr className="insight-row">
                                     <td></td>
                                     <td colSpan="8">{a.insight}</td>
                                 </tr>
-                            </>
+                            </Fragment>
                         ))}
                         {agents.length === 0 && <tr><td colSpan="9">No agents found</td></tr>}
                     </tbody>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { register } from '../api'
+import '../theme.css'
 
 export default function Register({ onRegistered }) {
     const [fullName, setFullName] = useState('')

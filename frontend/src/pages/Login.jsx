@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { login } from '../api'
+import '../theme.css'
 
 export default function Login({ onLogin }) {
   const [email, setEmail] = useState('')

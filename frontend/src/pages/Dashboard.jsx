@@ -4,6 +4,7 @@ import {
     XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts'
 import { getDashboardSummary, getDashboardTrend, getDashboardQueues } from '../api'
+import RecentActivity from './RecentActivity'
 
 function toISO(date) {
     const y = date.getFullYear()
@@ -129,6 +130,8 @@ export default function Dashboard({ token, onLogout }) {
                     </ResponsiveContainer>
                 )}
             </div>
+
+            <RecentActivity token={token} onLogout={onLogout} />
         </div>
     )
 }

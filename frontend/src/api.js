@@ -268,3 +268,12 @@ export const getStatusHistory = (token, agentId) =>
 
 export const changeAgentStatus = (token, agentId, status) =>
   request(`/api/agents/${agentId}/status?value=${status}`, token, { method: 'PUT' })
+
+// Settings Apis
+
+export const getProfile = (token) => request('/api/settings', token)
+export const updateProfile = (token, fullName) =>
+  request('/api/settings/profile', token, { method: 'PUT', body: JSON.stringify({ fullName }) })
+export const changePassword = (token, currentPassword, newPassword) =>
+  request('/api/settings/password', token,
+    { method: 'PUT', body: JSON.stringify({ currentPassword, newPassword }) })
