@@ -55,6 +55,7 @@ public class AgentService {
     public void delete(Long id) {
         Agent agent = findById(id);
         agentRepository.removeQueueLinks(id);
-        agentRepository.delete(agent);
+        agent.deactivate();
+        agentRepository.save(agent);
     }
 }

@@ -13,10 +13,16 @@ export async function login(email, password) {
 }
 
 export async function getMe(token) {
-  const response = await fetch('/api/auth/me', {
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (!response.ok) throw new Error('Session expired')
+  let response
+  try {
+    response = await fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  } catch {
+    throw new Error('Unable to reach server. Is the backend running?')
+  }
+  if (response.status === 401) throw new Error('UNAUTHORIZED')
+  if (!response.ok) throw new Error('Unable to verify session')
   return response.json()
 }
 
@@ -34,14 +40,20 @@ export async function register(fullName, email, password) {
 
 // Agent API Calls
 async function request(path, token, options = {}, conflictMessage = 'Already exists') {
-  const response = await fetch(path, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-  })
+  let response
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    })
+  } catch {
+    throw new Error('Unable to reach server. Is the backend running?')
+  }
   if (response.status === 401) throw new Error('UNAUTHORIZED')
+  if (response.status === 403) throw new Error("You don't have permission")
   if (response.status === 409) throw new Error(conflictMessage)
   if (response.status === 400 || response.status === 404) {
     const body = await response.json().catch(() => null)
@@ -110,13 +122,19 @@ export async function uploadCalls(token, file) {
   formData.append('file', file)
 
   // Do not set Content-Type here: the browser adds it with the correct boundary
-  const response = await fetch('/api/calls/upload', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    body: formData,
-  })
+  let response
+  try {
+    response = await fetch('/api/calls/upload', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData,
+    })
+  } catch {
+    throw new Error('Unable to reach server. Is the backend running?')
+  }
 
   if (response.status === 401) throw new Error('UNAUTHORIZED')
+  if (response.status === 403) throw new Error("You don't have permission")
   if (response.status === 413) throw new Error('File is too large. The limit is 5 MB.')
   if (response.status === 400) {
     const body = await response.json().catch(() => null)
@@ -179,20 +197,6 @@ export function getFeedbackList(token, from, to, agentId, rating, page) {
   if (agentId) params.set('agentId', agentId)
   if (rating) params.set('rating', rating)
   return request(`/api/feedback?${params}`, token)
-}
-
-// Alerts Apis
-
-async function call(path, token, method = 'GET') {
-  const res = await fetch(path, {
-    method,
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (res.status === 401) throw new Error('UNAUTHORIZED');
-  const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
-  if (!res.ok) throw new Error(data?.message || `Request failed (${res.status})`);
-  return data;
 }
 
 // Alerts Apis

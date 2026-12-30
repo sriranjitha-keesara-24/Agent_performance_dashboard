@@ -15,6 +15,8 @@ import com.callcenter.analytics.dto.ProfileResponse;
 import com.callcenter.analytics.dto.ProfileUpdateRequest;
 import com.callcenter.analytics.service.SettingsService;
 
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/settings")
 public class SettingsController {
@@ -38,7 +40,7 @@ public class SettingsController {
 
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(Principal principal, @RequestBody PasswordChangeRequest request) {
+    public void changePassword(Principal principal, @Valid @RequestBody PasswordChangeRequest request) {
         settingsService.changePassword(principal.getName(), request);
     }
 }

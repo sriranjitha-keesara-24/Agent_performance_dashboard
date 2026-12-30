@@ -40,7 +40,7 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
         }
         // New accounts are always supervisors, so nobody can make themselves admin
-        User user = new User(request.fullName(), email,
+        User user = new User(request.fullName().trim(), email,
                 passwordEncoder.encode(request.password()), Role.SUPERVISOR);
         User saved = userRepository.save(user);
         return new RegisterResponse(saved.getId(), saved.getFullName(),

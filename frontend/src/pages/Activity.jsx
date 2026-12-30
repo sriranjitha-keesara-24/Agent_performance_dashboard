@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { getAuditLogs, getStatusHistory, getAllAgents, changeAgentStatus } from '../api'
+import { EmptyState, LoadingSkeleton, StatusBadge } from '../components/ui'
+import { formatLabel } from '../utils/labels'
 
-// Add any other values that exist in your AgentStatus.java
-const STATUSES = ['AVAILABLE', 'OFFLINE']
-
+const STATUSES = ['AVAILABLE', 'ON_CALL', 'BREAK', 'OFFLINE']
 const when = (value) => new Date(value).toLocaleString()
 
 const ACTIONS = {
@@ -26,32 +26,14 @@ const ACTIONS = {
   'DELETE /api/shifts/{id}': 'Removed a shift',
 }
 
-// Turns "PUT /api/agents/10/status" into "Changed agent status"
 const describe = (log) => {
   const key = `${log.action} ${log.path.replace(/\/\d+/g, '/{id}')}`
   return ACTIONS[key] ?? key
 }
 
-function Table({ heads, rows }) {
-  if (rows.length === 0) return <p className="muted">No records.</p>
-  return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>{heads.map((h) => <th key={h}>{h}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
 export default function Activity({ token, onLogout }) {
   const [logs, setLogs] = useState([])
+  const [logsLoading, setLogsLoading] = useState(true)
   const [logError, setLogError] = useState('')
   const [agents, setAgents] = useState([])
   const [agentId, setAgentId] = useState('')
@@ -61,8 +43,9 @@ export default function Activity({ token, onLogout }) {
 
   useEffect(() => {
     getAuditLogs(token)
-      .then(setLogs)
+      .then((data) => { setLogs(data); setLogError('') })
       .catch((err) => (err.message === 'UNAUTHORIZED' ? onLogout() : setLogError(err.message)))
+      .finally(() => setLogsLoading(false))
     getAllAgents(token)
       .then((page) => setAgents(page.content))
       .catch((err) => (err.message === 'UNAUTHORIZED' ? onLogout() : setError(err.message)))
@@ -70,12 +53,10 @@ export default function Activity({ token, onLogout }) {
 
   useEffect(() => {
     let ignore = false
-    setHistory([])
-    if (agentId) {
-      getStatusHistory(token, agentId)
-        .then((data) => { if (!ignore) setHistory(data) })
-        .catch((err) => (err.message === 'UNAUTHORIZED' ? onLogout() : setError(err.message)))
-    }
+    if (!agentId) return undefined
+    getStatusHistory(token, agentId)
+      .then((data) => { if (!ignore) setHistory(data) })
+      .catch((err) => (err.message === 'UNAUTHORIZED' ? onLogout() : setError(err.message)))
     return () => { ignore = true }
   }, [token, agentId, version, onLogout])
 
@@ -93,34 +74,79 @@ export default function Activity({ token, onLogout }) {
   }
 
   return (
-    <div>
-      <div className="chart-card">
-        <h3>Agent status</h3>
+    <div className="page-stack">
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="card-header" style={{ marginBottom: 0 }}>
+          <h3>Agent status</h3>
+          {agentId && current && <StatusBadge value={current} />}
+        </div>
+
         <div className="filters">
-          <select value={agentId} onChange={(e) => setAgentId(e.target.value)}>
+          <select value={agentId} onChange={(e) => { setAgentId(e.target.value); setHistory([]) }} style={{ minWidth: '220px' }}>
             <option value="">Choose agent</option>
             {agents.map((a) => <option key={a.id} value={a.id}>{a.fullName}</option>)}
           </select>
           {agentId && STATUSES.map((s) => (
-            <button key={s} className="small" disabled={s === current}
+            <button key={s} type="button" className="small secondary" disabled={s === current}
               onClick={() => change(s)}>
-              Set {s}
+              Set {formatLabel(s)}
             </button>
           ))}
         </div>
-        {agentId && <p>Current status: <span className="badge">{current}</span></p>}
-        {error && <p className="error">{error}</p>}
+
+        {error && <div className="banner error">{error}</div>}
+
         {agentId && (
-          <Table heads={['From', 'To', 'Changed at']}
-            rows={history.map((h) => [h.oldStatus, h.newStatus, when(h.changedAt)])} />
+          history.length === 0 ? (
+            <EmptyState title="No status history" description="Status changes for this agent will appear here." />
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>From</th><th>To</th><th>Changed at</th></tr>
+                </thead>
+                <tbody>
+                  {history.map((h, i) => (
+                    <tr key={i}>
+                      <td><StatusBadge value={h.oldStatus} /></td>
+                      <td><StatusBadge value={h.newStatus} /></td>
+                      <td>{when(h.changedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
         )}
       </div>
 
-      <div className="chart-card">
-        <h3>Audit logs (admin only)</h3>
-        {logError ? <p className="error">{logError}</p> : (
-          <Table heads={['User', 'What they did', 'Time']}
-            rows={logs.map((l) => [l.username, describe(l), when(l.createdAt)])} />
+      <div className="table-card">
+        <div style={{ padding: '16px 20px 12px' }}>
+          <h3>Audit logs (admin only)</h3>
+        </div>
+        {logError ? (
+          <div style={{ padding: '0 20px 20px' }}><div className="banner error">{logError}</div></div>
+        ) : logsLoading ? (
+          <div style={{ padding: '0 20px 20px' }}><LoadingSkeleton /></div>
+        ) : logs.length === 0 ? (
+          <EmptyState title="No audit logs" description="Actions performed by users will appear here." />
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>User</th><th>Action</th><th>Time</th></tr>
+              </thead>
+              <tbody>
+                {logs.map((l, i) => (
+                  <tr key={i}>
+                    <td style={{ fontWeight: 500 }}>{l.username}</td>
+                    <td>{describe(l)}</td>
+                    <td>{when(l.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>
